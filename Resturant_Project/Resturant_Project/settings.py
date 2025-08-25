@@ -38,7 +38,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'Base_App',  # Custom application for the restaurant project
+    'Base_App',  
 ]
 
 MIDDLEWARE = [
@@ -134,16 +134,19 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'  # Use your email provider's SMTP server
+EMAIL_HOST = 'smtp.gmail.com'  
 EMAIL_PORT = 587  # Standard port for TLS encryption
 EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'jakhar365365@gmail.com'  # Replace with your email address
-EMAIL_HOST_PASSWORD = 'uvdz tbyt oxch qmkf'  # Replace with your email password
-DEFAULT_FROM_EMAIL = 'jakhar365365@gmail.com'  # The sender's email
+EMAIL_HOST_USER = 'jakhar365365@gmail.com'  
+EMAIL_HOST_PASSWORD = 'uvdz tbyt oxch qmkf'  
+DEFAULT_FROM_EMAIL = 'jakhar365365@gmail.com'  
 
-# Retrieve the Google Maps API key from environment variables
 GOOGLE_MAPS_API_KEY = os.getenv('GOOGLE_MAPS_API_KEY')
 
 LOGIN_URL = '/login/'
-LOGIN_REDIRECT_URL = '/'  # Redirect after successful login
-LOGOUT_REDIRECT_URL = '/login/'  # Redirect after logout
+LOGIN_REDIRECT_URL = '/'  
+LOGOUT_REDIRECT_URL = '/login/'  
+
+
+RAZORPAY_KEY_ID = 'rzp_test_U3GGpYpzeFoRc5'
+RAZORPAY_KEY_SECRET = 'xWsf3X2gpLNpbmSBnjZljOle'

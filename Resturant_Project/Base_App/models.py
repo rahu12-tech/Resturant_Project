@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.contrib.auth.models import BaseUserManager
 
+
 class CustomUserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
         extra_fields.setdefault('is_staff', True)  # 👈 Set staff access here
@@ -56,3 +57,30 @@ class Cart(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.item.Item_name}"
+class CartItem(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    item = models.ForeignKey('Items', on_delete=models.CASCADE)  
+    quantity = models.PositiveIntegerField(default=1)
+
+    @property
+    def total_price(self):
+        return self.item.Price * self.quantity  
+
+    def __str__(self):
+        return f"{self.quantity} x {self.item.Item_name}"  
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    item = models.ForeignKey('Item', on_delete=models.CASCADE)  
+    quantity = models.PositiveIntegerField(default=1)
+
+    @property
+    def total_price(self):
+        return self.item.price * self.quantity
+
+    def __str__(self):
+        return f"{self.quantity} x {self.item.name}"
+class Item(models.Model):
+    name = models.CharField(max_length=100)
+    price = models.FloatField()
+
+    def __str__(self):
+        return self.name

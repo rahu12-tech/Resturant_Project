@@ -1,3 +1,4 @@
+from django.shortcuts import get_object_or_404, redirect
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse, JsonResponse
 from django.contrib import messages
@@ -10,6 +11,13 @@ from Base_App.models import BookTable, AboutUs, Feedback, ItemList, Items, Cart
 from django.contrib.auth import logout
 from django.urls import reverse_lazy
 from django.contrib.auth.decorators import login_required
+from .models import CartItem
+import razorpay
+from django.conf import settings
+import json
+from django.views.decorators.csrf import csrf_exempt
+
+
 
 from django.contrib.auth import get_user_model
 @login_required
@@ -93,21 +101,25 @@ def SignupView(request):
     if request.method == 'POST':
         form = UserCreationForm(request.POST)
         if form.is_valid():
-            print("✅ Form is valid")  # Debug
-            user = form.save(commit=False)
-            user.email = request.POST.get('email')
-            print(f"Saving user: {user.username}, email: {user.email}")  # Debug
-            user.save()
-            login(request, user)
-            messages.success(request, f'Welcome, {user.username}!')
-            return redirect('Home')
-        else:
-            print("❌ Form is invalid")  # Debug
-            print(form.errors)  # Show exact error
-            messages.error(request, 'Error during signup. Please try again.')
+            return _extracted_from_SignupView_5(form, request)
+        print("❌ Form is invalid")  # Debug
+        print(form.errors)  # Show exact error
+        messages.error(request, 'Error during signup. Please try again.')
     else:
         form = UserCreationForm()
     return render(request, 'login.html', {'form': form, 'tab': 'signup'})
+
+
+# TODO Rename this here and in `SignupView`
+def _extracted_from_SignupView_5(form, request):
+    print("✅ Form is valid")  # Debug
+    user = form.save(commit=False)
+    user.email = request.POST.get('email')
+    print(f"Saving user: {user.username}, email: {user.email}")  # Debug
+    user.save()
+    login(request, user)
+    messages.success(request, f'Welcome, {user.username}!')
+    return redirect('Home')
 
 @login_required
 def HomeView(request):
@@ -129,7 +141,7 @@ def MenuView(request):
 
 @login_required
 def BookTableView(request):
-    # Pass the API key to the template
+    
     google_maps_api_key = settings.GOOGLE_MAPS_API_KEY
 
     if request.method == 'POST':
@@ -180,7 +192,7 @@ def FeedbackView(request):
         # Print to check the values
         print('-->', name, feedback, rating, image)
 
-        # Check if the name is provided
+        
         if name != '':
             # Save the feedback data to the Feedback model
             feedback_data = Feedback(
@@ -194,8 +206,81 @@ def FeedbackView(request):
             # Add success message
             messages.success(request, 'Feedback submitted successfully!')
 
-            # Optionally, you can redirect or return a success message
+            
             return render(request, 'feedback.html', {'success': 'Feedback submitted successfully!'})
 
     return render(request, 'feedback.html')
 
+
+@login_required
+def add_to_cart(request):
+    if request.method == 'POST':
+        item_id = request.POST.get('item_id')
+        item = get_object_or_404(Items, id=item_id)
+
+        cart_item, created = Cart.objects.get_or_create(user=request.user, item=item)
+        if not created:
+            cart_item.quantity += 1
+            cart_item.save()
+
+        return redirect('cart_view')  # Redirects to cart page
+    return redirect('menu')  # If method is not POST
+
+
+@login_required
+def CartView(request):
+    cart_items = Cart.objects.filter(user=request.user).select_related('item')
+
+    # Add total_price to each cart item
+    for ci in cart_items:
+        ci.total_price = ci.quantity * ci.item.Price
+
+    total = sum(ci.total_price for ci in cart_items)
+
+    return render(request, 'cart.html', {
+        'cart_items': cart_items,
+        'total': total
+    })
+
+@login_required
+def remove_from_cart(request, cart_item_id):
+    cart_item = get_object_or_404(Cart, id=cart_item_id, user=request.user)
+    cart_item.delete()
+    return redirect('cart_view')
+
+@login_required
+def CheckoutView(request):
+    return render(request, 'checkout.html', {
+        'cart_items': Cart.objects.filter(user=request.user),
+        'total': sum(ci.quantity * ci.item.Price for ci in Cart.objects.filter(user=request.user))
+    })
+def calculate_cart_total(request):
+    cart_items = Cart.objects.filter(user=request.user).select_related('item')
+    return sum(ci.quantity * ci.item.Price for ci in cart_items)
+    
+def create_order(request):
+    total = calculate_cart_total(request)  
+
+    client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
+
+    DATA = {
+        "amount": int(total * 100),  # in paise
+        "currency": "INR",
+        "receipt": "receipt#01",
+        "payment_capture": 1
+    }
+
+    order = client.order.create(data=DATA)
+    return JsonResponse({"order_id": order['id'], "amount": DATA['amount'], "currency": "INR"})     
+@csrf_exempt
+def payment_success(request):
+    if request.method == "POST":
+        data = json.loads(request.body)
+        print("✅ Payment Received:", data)
+
+        # Optionally, save to DB here
+        # e.g., Order.objects.create(user=request.user, payment_id=data['payment_id'], ...)
+
+        return JsonResponse({"status": "saved"})
+
+    return render(request, 'order_success.html')

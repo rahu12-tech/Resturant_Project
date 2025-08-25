@@ -16,6 +16,12 @@ urlpatterns = [
     path('feedback/', FeedbackView, name='Feedback_Form'),
     path('add-to-cart/', add_to_cart, name='add_to_cart'),
     path('get-cart-items/', get_cart_items, name='get_cart_items'),
+    
+    path('cart/', CartView, name='cart_view'),
+    path('remove-from-cart/<int:cart_item_id>/', remove_from_cart, name='remove_from_cart'),
+    path('checkout/', CheckoutView, name='checkout'),
+    path('create_order/', create_order, name='create_order'),
+    path('payment-success/', payment_success, name='payment_success'),
 ]
 
 if settings.DEBUG:
